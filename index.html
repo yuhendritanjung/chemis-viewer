@@ -140,3 +140,11 @@
       const mx = Math.max(...Object.values(m), 1);
       document.getElementById(id).innerHTML = Object.entries(m).map(([k,v]) => `<div style="margin-bottom:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${k}</b><span>${v.toFixed(2)} Ha</span></div><div class="bar"><div class="fill" style="width:${(v/mx*100).toFixed(1)}%"></div></div></div>`).join("");
     }
+    function resetF() { document.getElementById("fBln").value=""; document.getElementById("fTgl").value=""; document.getElementById("fBlk").value="ALL"; document.getElementById("fJns").value="ALL"; runFilter(); }
+    function tab(id, btn) { document.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); document.getElementById("t-"+id).classList.add("active"); document.querySelectorAll("nav button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+    function dlCSV() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["Tanggal,Blok,Jenis,Ha\n" + fil.map(d => `${d.Tanggal},${d.Blok},${d.Jenis},${d.Ha}`).join("\n")], {type:"text/csv"})); a.download = "Chemis.csv"; a.click(); }
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+    window.onload = loadSheet;
+  </script>
+</body>
+</html>
