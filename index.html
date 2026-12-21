@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chemis Viewer</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #f0fdf4; color: #1e293b; padding-bottom: 70px; }
+    header { background: #047857; color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: #fff; padding: 2px; }
+    .btn { background: #059669; color: #fff; border: 1px solid #34d399; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .banner { background: #d1fae5; color: #065f46; font-size: 12px; padding: 8px; text-align: center; }
+    .wrap { padding: 12px; max-width: 600px; margin: auto; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #d1fae5; }
+    h2 { margin: 0 0 10px; font-size: 14px; color: #065f46; }
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    label { display: block; font-size: 11px; color: #64748b; margin-bottom: 2px; }
+    input, select { width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #ecfdf5; color: #065f46; text-align: left; padding: 8px; }
+    td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 12px 0; }
+    nav button { background: none; border: none; font-size: 12px; color: #94a3b8; font-weight: 600; }
+    nav button.active { color: #047857; font-weight: 700; }
+    .bar { background: #e2e8f0; height: 8px; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .fill { background: #059669; height: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="logo.png" alt="Logo" />
+      <div><b style="font-size:17px">Chemis Viewer</b><div style="font-size:11px;color:#a7f3d0">Monitoring Semprot Real-time</div></div>
+    </div>
+    <button class="btn" onclick="loadSheet()">Refresh</button>
+  </header>
+  <div id="info" class="banner">Memuat data...</div>
+  <div class="wrap">
+    <div id="t-home" class="tab active">
+      <div class="card">
+        <h2>Filter Data</h2>
+        <div class="g2">
+          <div><label>Bulan</label><input type="month" id="fBln" onchange="runFilter()"></div>
+          <div><label>Tanggal</label><input type="date" id="fTgl" onchange="runFilter()"></div>
+        </div>
+        <div class="g2">
+          <div><label>Blok</label><select id="fBlk" onchange="runFilter()"><option value="ALL">Semua Blok</option></select></div>
+          <div><label>Jenis Semprot</label><select id="fJns" onchange="runFilter()"><option value="ALL">Semua Jenis</option></select></div>
+        </div>
+        <button class="btn" style="width:100%;background:#ecfdf5;color:#047857;border:none" onclick="resetF()">Reset Filter</button>
+      </div>
+      <div class="g2">
+        <div class="card" style="background:#047857;color:#fff"><div style="font-size:11px">Total Luas</div><b style="font-size:20px" id="totHa">0 Ha</b></div>
+        <div class="card"><div style="font-size:11px;color:#64748b">Total Rotasi</div><b style="font-size:20px;color:#047857" id="totRot">0 Kali</b></div>
+      </div>
+      <div class="card"><h2>Rotasi per Blok</h2><table><thead><tr><th>Blok</th><th>Jenis</th><th>Rotasi</th><th style="text-align:right">Ha</th></tr></thead><tbody id="tbRekap"></tbody></table></div>
+    </div>
+    <div id="t-chart" class="tab">
+      <div class="card"><h2>Grafik per Blok (Ha)</h2><div id="cBlok"></div></div>
+      <div class="card"><h2>Grafik per Jenis (Ha)</h2><div id="cJenis"></div></div>
+    </div>
+    <div id="t-list" class="tab">
+      <div class="card"><h2>Rincian Harian (<span id="jml">0</span>)</h2><table><thead><tr><th>Tanggal</th><th>Blok</th><th>Jenis</th><th style="text-align:right">Ha</th></tr></thead><tbody id="tbList"></tbody></table></div>
+    </div>
+    <div id="t-dl" class="tab">
+      <div class="card" style="text-align:center">
+        <h2>Tarik Laporan</h2>
+        <button class="btn" style="width:100%;padding:12px;margin-bottom:8px" onclick="dlCSV()">Unduh Excel (.csv)</button>
+        <button class="btn" style="width:100%;padding:12px;background:#e11d48;border:none" onclick="window.print()">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+  </div>
+  <nav>
+    <button class="active" onclick="tab('home',this)">Beranda</button>
+    <button onclick="tab('chart',this)">Diagram</button>
+    <button onclick="tab('list',this)">Riwayat</button>
+    <button onclick="tab('dl',this)">Unduh</button>
+  </nav>
+  <script>
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRR7efVfkl7RxwMKdKQI9SL1H2y5MHY4iFvtsSmZK-ag_pcmRoj80ZUW8DaAHeNuhCZLIhOx5Asbyxh/pub?gid=0&single=true&output=csv";
+    let all = [], fil = [];
+    const demo = [{Tanggal:"2026-12-01",Blok:"D 01",Jenis:"S.piringan",Ha:4.5},{Tanggal:"2026-12-02",Blok:"D 01",Jenis:"S.Pasar Pikul",Ha:3.2},{Tanggal:"2026-12-03",Blok:"D 02",Jenis:"S.Pakis",Ha:5.0}];
+    async function loadSheet() {
+      const inf = document.getElementById("info");
+      if (CSV_URL.includes("MASUKKAN_LINK")) { all = demo; inf.textContent = "Mode Contoh: Ganti CSV_URL di baris 85"; init(); runFilter(); return; }
+      try {
+        inf.textContent = "Sinkronisasi...";
+        const r = await fetch(CSV_URL + (CSV_URL.includes("?") ? "&t=" : "?t=") + Date.now());
+        const lines = (await r.text()).split(/\r?\n/).filter(x => x.trim());
+        const hd = lines[0].split(",").map(h => h.replace(/"/g,"").trim().toLowerCase());
+        all = lines.slice(1).map(l => {
+          const c = l.split(",").map(v => v.replace(/"/g,"").trim()), o = {};
+          hd.forEach((h,i) => o[h] = c[i] || "");
+          let tgl = o.tanggal || "";
+          if (/^\d{8}$/.test(tgl)) {
+            tgl = `${tgl.slice(4,8)}-${tgl.slice(2,4)}-${tgl.slice(0,2)}`;
+          } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(tgl)) {
+            const p = tgl.split("/");
+            tgl = `${p[2]}-${p[1].padStart(2,"0")}-${p[0].padStart(2,"0")}`;
+          }
+          return { Tanggal: tgl, Blok: o.blok || "", Jenis: o["jenis penyemprotan"] || o.jenis || "", Ha: parseFloat((o["luas ha"] || o.ha || "0").replace(",",".")) || 0 };
+        }).filter(x => x.Blok);
+        inf.textContent = "Terhubung • " + all.length + " data"; init(); runFilter();
+      } catch (e) { inf.textContent = "Gagal memuat Google Sheets"; }
+    }
+    function init() {
+      const b = [...new Set(all.map(d => d.Blok))].sort(), j = [...new Set(all.map(d => d.Jenis))].sort();
+      document.getElementById("fBlk").innerHTML = '<option value="ALL">Semua Blok</option>' + b.map(x => `<option>${x}</option>`).join("");
+      document.getElementById("fJns").innerHTML = '<option value="ALL">Semua Jenis</option>' + j.map(x => `<option>${x}</option>`).join("");
+    }
+    function runFilter() {
+      const bl = document.getElementById("fBln").value, tg = document.getElementById("fTgl").value, bk = document.getElementById("fBlk").value, jn = document.getElementById("fJns").value;
+      fil = all.filter(d => (!bl || d.Tanggal.startsWith(bl)) && (!tg || d.Tanggal === tg) && (bk === "ALL" || d.Blok === bk) && (jn === "ALL" || d.Jenis === jn));
+      document.getElementById("totHa").textContent = fil.reduce((s,d) => s + d.Ha, 0).toFixed(2) + " Ha";
+      document.getElementById("totRot").textContent = fil.length + " Kali";
+      document.getElementById("jml").textContent = fil.length;
+      const rk = {};
+      fil.forEach(d => { const k = d.Blok+"|"+d.Jenis; if(!rk[k]) rk[k]={b:d.Blok,j:d.Jenis,r:0,h:0}; rk[k].r++; rk[k].h+=d.Ha; });
+      document.getElementById("tbRekap").innerHTML = Object.values(rk).map(x => `<tr><td><b>${x.b}</b></td><td>${x.j}</td><td>${x.r}x</td><td style="text-align:right">${x.h.toFixed(2)}</td></tr>`).join("");
+      document.getElementById("tbList").innerHTML = fil.map(d => `<tr><td>${d.Tanggal}</td><td><b>${d.Blok}</b></td><td>${d.Jenis}</td><td style="text-align:right">${d.Ha.toFixed(2)}</td></tr>`).join("");
+      bar("cBlok","Blok"); bar("cJenis","Jenis");
+    }
+    function bar(id, key) {
+      const m = {}; fil.forEach(d => m[d[key]] = (m[d[key]] || 0) + d.Ha);
+      const mx = Math.max(...Object.values(m), 1);
+      document.getElementById(id).innerHTML = Object.entries(m).map(([k,v]) => `<div style="margin-bottom:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${k}</b><span>${v.toFixed(2)} Ha</span></div><div class="bar"><div class="fill" style="width:${(v/mx*100).toFixed(1)}%"></div></div></div>`).join("");
+    }
+    function resetF() { document.getElementById("fBln").value=""; document.getElementById("fTgl").value=""; document.getElementById("fBlk").value="ALL"; document.getElementById("fJns").value="ALL"; runFilter(); }
+    function tab(id, btn) { document.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); document.getElementById("t-"+id).classList.add("active"); document.querySelectorAll("nav button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
+    function dlCSV() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["Tanggal,Blok,Jenis,Ha\n" + fil.map(d => `${d.Tanggal},${d.Blok},${d.Jenis},${d.Ha}`).join("\n")], {type:"text/csv"})); a.download = "Chemis.csv"; a.click(); }
+   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+    window.onload = loadSheet;
+  </script>
+</body>
+</html>
