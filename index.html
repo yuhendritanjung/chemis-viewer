@@ -7,6 +7,12 @@
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="manifest" href="manifest.json" />
   <style>
+    body::before {
+      content: ""; position: fixed; top: 50%; left: 50%; width: 260px; height: 260px;
+      transform: translate(-50%, -50%); background: url("logo.png") center/contain no-repeat;
+      opacity: 0.08; pointer-events: none; z-index: 0;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
     body { margin: 0; background: #f0fdf4; color: #1e293b; padding-bottom: 70px; }
     header { background: #047857; color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
@@ -14,7 +20,7 @@
     .brand img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: #fff; padding: 2px; }
     .btn { background: #059669; color: #fff; border: 1px solid #34d399; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .banner { background: #d1fae5; color: #065f46; font-size: 12px; padding: 8px; text-align: center; }
-    .wrap { padding: 12px; max-width: 600px; margin: auto; }
+    .wrap { padding: 12px; max-width: 600px; margin: auto; position: relative; z-index: 1; }
     .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #d1fae5; }
     h2 { margin: 0 0 10px; font-size: 14px; color: #065f46; }
     .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
@@ -25,17 +31,17 @@
     td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
     .tab { display: none; }
     .tab.active { display: block; }
-    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 12px 0; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 12px 0; z-index: 10; }
     nav button { background: none; border: none; font-size: 12px; color: #94a3b8; font-weight: 600; }
     nav button.active { color: #047857; font-weight: 700; }
     .bar { background: #e2e8f0; height: 8px; border-radius: 99px; overflow: hidden; margin-top: 4px; }
     .fill { background: #059669; height: 100%; }
-      @media print {
+    @media print {
       body { background: #fff; padding: 0; }
-      header, nav, .banner, #t-unduh, #t-dl, .no-print { display: none !important; }
+      body::before { opacity: 0.12; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      header, nav, .banner, #t-dl, #t-chart, .no-print { display: none !important; }
       .tab { display: block !important; }
-      #t-chart { display: none !important; }
-      .card { border: 1px solid #cbd5e1; box-shadow: none; break-inside: avoid; }
+      .card { background: rgba(255, 255, 255, 0.78); border: 1px solid #cbd5e1; box-shadow: none; break-inside: avoid; }
     }
   </style>
 </head>
@@ -95,7 +101,7 @@
     const demo = [{Tanggal:"2026-12-01",Blok:"D 01",Jenis:"S.piringan",Ha:4.5},{Tanggal:"2026-12-02",Blok:"D 01",Jenis:"S.Pasar Pikul",Ha:3.2},{Tanggal:"2026-12-03",Blok:"D 02",Jenis:"S.Pakis",Ha:5.0}];
     async function loadSheet() {
       const inf = document.getElementById("info");
-      if (CSV_URL.includes("MASUKKAN_LINK")) { all = demo; inf.textContent = "Mode Contoh: Ganti CSV_URL di baris 85"; init(); runFilter(); return; }
+      if (CSV_URL.includes("MASUKKAN_LINK")) { all = demo; inf.textContent = "Mode Contoh: Ganti CSV_URL di baris 97"; init(); runFilter(); return; }
       try {
         inf.textContent = "Sinkronisasi...";
         const r = await fetch(CSV_URL + (CSV_URL.includes("?") ? "&t=" : "?t=") + Date.now());
@@ -105,12 +111,8 @@
           const c = l.split(",").map(v => v.replace(/"/g,"").trim()), o = {};
           hd.forEach((h,i) => o[h] = c[i] || "");
           let tgl = o.tanggal || "";
-          if (/^\d{8}$/.test(tgl)) {
-            tgl = `${tgl.slice(4,8)}-${tgl.slice(2,4)}-${tgl.slice(0,2)}`;
-          } else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(tgl)) {
-            const p = tgl.split("/");
-            tgl = `${p[2]}-${p[1].padStart(2,"0")}-${p[0].padStart(2,"0")}`;
-          }
+          if (/^\d{8}$/.test(tgl)) tgl = `${tgl.slice(4,8)}-${tgl.slice(2,4)}-${tgl.slice(0,2)}`;
+          else if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(tgl)) { const p = tgl.split("/"); tgl = `${p[2]}-${p[1].padStart(2,"0")}-${p[0].padStart(2,"0")}`; }
           return { Tanggal: tgl, Blok: o.blok || "", Jenis: o["jenis penyemprotan"] || o.jenis || "", Ha: parseFloat((o["luas ha"] || o.ha || "0").replace(",",".")) || 0 };
         }).filter(x => x.Blok);
         inf.textContent = "Terhubung • " + all.length + " data"; init(); runFilter();
@@ -138,11 +140,3 @@
       const mx = Math.max(...Object.values(m), 1);
       document.getElementById(id).innerHTML = Object.entries(m).map(([k,v]) => `<div style="margin-bottom:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${k}</b><span>${v.toFixed(2)} Ha</span></div><div class="bar"><div class="fill" style="width:${(v/mx*100).toFixed(1)}%"></div></div></div>`).join("");
     }
-    function resetF() { document.getElementById("fBln").value=""; document.getElementById("fTgl").value=""; document.getElementById("fBlk").value="ALL"; document.getElementById("fJns").value="ALL"; runFilter(); }
-    function tab(id, btn) { document.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); document.getElementById("t-"+id).classList.add("active"); document.querySelectorAll("nav button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
-    function dlCSV() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["Tanggal,Blok,Jenis,Ha\n" + fil.map(d => `${d.Tanggal},${d.Blok},${d.Jenis},${d.Ha}`).join("\n")], {type:"text/csv"})); a.download = "Chemis.csv"; a.click(); }
-   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
-    window.onload = loadSheet;
-  </script>
-</body>
-</html>
