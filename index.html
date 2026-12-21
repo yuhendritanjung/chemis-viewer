@@ -30,6 +30,13 @@
     nav button.active { color: #047857; font-weight: 700; }
     .bar { background: #e2e8f0; height: 8px; border-radius: 99px; overflow: hidden; margin-top: 4px; }
     .fill { background: #059669; height: 100%; }
+      @media print {
+      body { background: #fff; padding: 0; }
+      header, nav, .banner, #t-unduh, #t-dl, .no-print { display: none !important; }
+      .tab { display: block !important; }
+      #t-chart { display: none !important; }
+      .card { border: 1px solid #cbd5e1; box-shadow: none; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -43,7 +50,7 @@
   <div id="info" class="banner">Memuat data...</div>
   <div class="wrap">
     <div id="t-home" class="tab active">
-      <div class="card">
+      <div class="card no-print">
         <h2>Filter Data</h2>
         <div class="g2">
           <div><label>Bulan</label><input type="month" id="fBln" onchange="runFilter()"></div>
