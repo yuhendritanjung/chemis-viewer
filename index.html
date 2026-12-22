@@ -10,7 +10,7 @@
     body::before {
       content: ""; position: fixed; top: 50%; left: 50%; width: 260px; height: 260px;
       transform: translate(-50%, -50%); background: url("logo.png") center/contain no-repeat;
-      opacity: 0.08; pointer-events: none; z-index: 0;
+      opacity: 0.50; pointer-events: none; z-index: 0;
       -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
     * { box-sizing: border-box; font-family: system-ui, sans-serif; }
@@ -38,7 +38,7 @@
     .fill { background: #059669; height: 100%; }
     @media print {
       body { background: #fff; padding: 0; }
-      body::before { opacity: 0.12; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body::before { opacity: 0.20; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       header, nav, .banner, #t-dl, #t-chart, .no-print { display: none !important; }
       .tab { display: block !important; }
       .card { background: rgba(255, 255, 255, 0.78); border: 1px solid #cbd5e1; box-shadow: none; break-inside: avoid; }
@@ -95,7 +95,7 @@
     <button onclick="tab('list',this)">Riwayat</button>
     <button onclick="tab('dl',this)">Unduh</button>
   </nav>
-  <script>
+<script>
     const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRR7efVfkl7RxwMKdKQI9SL1H2y5MHY4iFvtsSmZK-ag_pcmRoj80ZUW8DaAHeNuhCZLIhOx5Asbyxh/pub?gid=0&single=true&output=csv";
     let all = [], fil = [];
     const demo = [{Tanggal:"2026-12-01",Blok:"D 01",Jenis:"S.piringan",Ha:4.5},{Tanggal:"2026-12-02",Blok:"D 01",Jenis:"S.Pasar Pikul",Ha:3.2},{Tanggal:"2026-12-03",Blok:"D 02",Jenis:"S.Pakis",Ha:5.0}];
@@ -126,12 +126,24 @@
     function runFilter() {
       const bl = document.getElementById("fBln").value, tg = document.getElementById("fTgl").value, bk = document.getElementById("fBlk").value, jn = document.getElementById("fJns").value;
       fil = all.filter(d => (!bl || d.Tanggal.startsWith(bl)) && (!tg || d.Tanggal === tg) && (bk === "ALL" || d.Blok === bk) && (jn === "ALL" || d.Jenis === jn));
-      document.getElementById("totHa").textContent = fil.reduce((s,d) => s + d.Ha, 0).toFixed(2) + " Ha";
-      document.getElementById("totRot").textContent = fil.length + " Kali";
-      document.getElementById("jml").textContent = fil.length;
+      
       const rk = {};
-      fil.forEach(d => { const k = d.Blok+"|"+d.Jenis; if(!rk[k]) rk[k]={b:d.Blok,j:d.Jenis,r:0,h:0}; rk[k].r++; rk[k].h+=d.Ha; });
-      document.getElementById("tbRekap").innerHTML = Object.values(rk).map(x => `<tr><td><b>${x.b}</b></td><td>${x.j}</td><td>${x.r}x</td><td style="text-align:right">${x.h.toFixed(2)}</td></tr>`).join("");
+      fil.forEach(d => {
+        const k = d.Blok + "|" + d.Jenis;
+        if (!rk[k]) rk[k] = { b: d.Blok, j: d.Jenis, bln: new Set(), h: 0 };
+        const ym = d.Tanggal ? d.Tanggal.slice(0, 7) : "unknown";
+        rk[k].bln.add(ym);
+        rk[k].h += d.Ha;
+      });
+
+      const rekapList = Object.values(rk);
+      const totalRotasi = rekapList.reduce((s, x) => s + x.bln.size, 0);
+
+      document.getElementById("totHa").textContent = fil.reduce((s,d) => s + d.Ha, 0).toFixed(2) + " Ha";
+      document.getElementById("totRot").textContent = totalRotasi + " Kali";
+      document.getElementById("jml").textContent = fil.length;
+      
+      document.getElementById("tbRekap").innerHTML = rekapList.map(x => `<tr><td><b>${x.b}</b></td><td>${x.j}</td><td>${x.bln.size}x</td><td style="text-align:right">${x.h.toFixed(2)}</td></tr>`).join("");
       document.getElementById("tbList").innerHTML = fil.map(d => `<tr><td>${d.Tanggal}</td><td><b>${d.Blok}</b></td><td>${d.Jenis}</td><td style="text-align:right">${d.Ha.toFixed(2)}</td></tr>`).join("");
       bar("cBlok","Blok"); bar("cJenis","Jenis");
     }
@@ -145,6 +157,7 @@
     function dlCSV() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["Tanggal,Blok,Jenis,Ha\n" + fil.map(d => `${d.Tanggal},${d.Blok},${d.Jenis},${d.Ha}`).join("\n")], {type:"text/csv"})); a.download = "Chemis.csv"; a.click(); }
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
     window.onload = loadSheet;
-  </script>
+</script>
+
 </body>
 </html>
